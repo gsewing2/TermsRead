@@ -1,0 +1,211 @@
+// background.js — Service Worker
+// Runs in the background (no DOM access). Handles messaging between the
+// popup and content script, manages extension lifecycle events, and owns
+// all API calls and storage writes.
+
+const API_BASE  = "https://7yw1qu4a.up.railway.app";
+
+// Domains currently being analysed. Prevents duplicate concurrent requests
+// when the content script fires TERMS_PAGE_DETECTED more than once per page.
+const inFlight = new Set();
+
+// ─── Lifecycle ────────────────────────────────────────────────────────────────
+
+chrome.runtime.onInstalled.addListener(() => {
+  console.log("[TermsRead] Installed.");
+});
+
+// ─── Message router ───────────────────────────────────────────────────────────
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "TERMS_PAGE_DETECTED") {
+    handleTermsDetected(message, sender);
+    // Fire-and-forget — no sendResponse needed.
+    return false;
+  }
+
+});
+
+// ─── Detection handler ────────────────────────────────────────────────────────
+
+async function handleTermsDetected(message, sender) {
+  const tabId  = sender.tab?.id;
+  const tabUrl = message.url;
+
+  console.log(
+    `[TermsRead] Legal content detected on tab ${tabId} — ${tabUrl}\n` +
+    `  Signals: ${message.signals.legalLinkCount} legal links, ` +
+    `${message.signals.consentElementCount} consent elements, ` +
+    `${message.signals.plainTextUrlCount} plain-text URLs`
+  );
+
+  if (!message.text?.trim()) {
+    console.log("[TermsRead] No page text received — skipping analysis.");
+    return;
+  }
+
+  console.log("[TermsRead] Legal document URLs:", message.legalUrls);
+
+  const domain = domainFromUrl(tabUrl);
+  if (!domain) {
+    console.warn("[TermsRead] Could not derive domain from URL:", tabUrl);
+    return;
+  }
+
+  // Return early if a successful result is already cached for this domain.
+  const cached = await chrome.storage.local.get(domain);
+  if (cached[domain]?.status === "ok") {
+    console.log(`[TermsRead] Cache hit for "${domain}" — skipping analysis.`);
+    await applyBadge(tabId, cached[domain]);
+    return;
+  }
+
+  // Guard against concurrent analysis for the same domain (e.g. multiple
+  // TERMS_PAGE_DETECTED messages arriving before the first one finishes).
+  if (inFlight.has(domain)) {
+    console.log(`[TermsRead] Analysis already in progress for "${domain}" — skipping.`);
+    return;
+  }
+  inFlight.add(domain);
+
+  // Show a neutral "pending" badge while work is in flight.
+  await setBadge(tabId, "…", "#888888");
+
+  try {
+    console.log(`[TermsRead] Sending page text to backend (${message.text.length} chars)…`);
+    const data   = await callAnalyzeEndpoint(message.text);
+    const record = buildStorageRecord(domain, tabUrl, [{ url: tabUrl, status: "ok", data }]);
+
+    await storeResult(domain, record);
+    console.log(`[TermsRead] Stored result for "${domain}":`, record);
+
+    await applyBadge(tabId, record);
+  } catch (err) {
+    const errorRecord = buildErrorRecord(domain, tabUrl, [tabUrl], err);
+    await storeResult(domain, errorRecord);
+    console.error("[TermsRead] Analysis failed:", err.message);
+
+    await setBadge(tabId, "!", "#FF6B6B");
+  } finally {
+    inFlight.delete(domain);
+  }
+}
+
+// ─── API calls ────────────────────────────────────────────────────────────────
+
+// Sends extracted page text to the backend and returns the parsed JSON response.
+// Throws a descriptive Error on any network or HTTP failure.
+async function callAnalyzeEndpoint(text) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+  } catch (networkErr) {
+    throw new Error(`Network error — is the backend running? (${networkErr.message})`);
+  }
+
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`HTTP ${response.status}: ${body.slice(0, 200) || response.statusText}`);
+  }
+
+  const json = await response.json().catch(() => {
+    throw new Error("Backend returned non-JSON response.");
+  });
+
+  if (typeof json.score !== "number") {
+    throw new Error("Backend response missing required field: score");
+  }
+
+  return json;
+}
+
+// ─── Storage ──────────────────────────────────────────────────────────────────
+
+function buildStorageRecord(domain, pageUrl, results) {
+  // Derive an aggregate risk score: worst-case (highest) score across all URLs.
+  // Falls back to null if every individual call errored.
+  const scores = results
+    .filter((r) => r.status === "ok" && typeof r.data.score === "number")
+    .map((r) => r.data.score);
+
+  const aggregateScore = scores.length > 0 ? Math.max(...scores) : null;
+
+  return {
+    domain,
+    pageUrl,
+    analyzedAt: new Date().toISOString(),
+    status: "ok",
+    aggregateScore,
+    results,
+  };
+}
+
+function buildErrorRecord(domain, pageUrl, urls, err) {
+  return {
+    domain,
+    pageUrl,
+    analyzedAt: new Date().toISOString(),
+    status: "error",
+    aggregateScore: null,
+    error: err.message,
+    results: urls.map((url) => ({ url, status: "error", error: err.message })),
+  };
+}
+
+async function storeResult(domain, record) {
+  await chrome.storage.local.set({ [domain]: record });
+}
+
+// ─── Badge ────────────────────────────────────────────────────────────────────
+
+async function applyBadge(tabId, record) {
+  if (record.status === "error" || record.aggregateScore === null) {
+    await setBadge(tabId, "!", "#FF6B6B");
+    return;
+  }
+
+  const score = record.aggregateScore;
+  if (score > 50) {
+    await setBadge(tabId, String(score), "#E63946");
+  } else {
+    await setBadge(tabId, String(score), "#2DC653");
+  }
+}
+
+// Checks whether a tab still exists before touching it, then wraps both
+// chrome.action calls in a try/catch so a closed or navigated-away tab
+// never produces an unhandled rejection.
+async function setBadge(tabId, text, color) {
+  if (!tabId) return;
+
+  try {
+    await chrome.tabs.get(tabId);
+  } catch {
+    // Tab no longer exists — silently drop the badge update.
+    return;
+  }
+
+  const safeText = String(text).slice(0, 4);
+  try {
+    await chrome.action.setBadgeText({ text: safeText, tabId });
+    await chrome.action.setBadgeBackgroundColor({ color, tabId });
+  } catch (err) {
+    // Tab was closed between the existence check and the badge write — ignore.
+    console.log(`[TermsRead] Badge update skipped (tab ${tabId} closed): ${err.message}`);
+  }
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function domainFromUrl(rawUrl) {
+  try {
+    return new URL(rawUrl).hostname; // e.g. "example.com"
+  } catch {
+    return null;
+  }
+}
+

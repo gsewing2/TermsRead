@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TermsRead — Full Report</title>
+  <link rel="stylesheet" href="report.css" />
+</head>
+<body>
+
+  <div class="page-shell">
+
+    <header class="site-header">
+      <span class="logo">TermsRead</span>
+    </header>
+
+    <main class="report-wrap">
+
+      <!-- ── No data ── -->
+      <section id="state-empty" class="card state" hidden>
+        <p class="state-title">No analysis found</p>
+        <p class="state-body">
+          Open a page that has Terms of Service or a Privacy Policy,
+          let TermsRead analyse it, then click "See full report" from the popup.
+        </p>
+      </section>
+
+      <!-- ── Error ── -->
+      <section id="state-error" class="card state" hidden>
+        <p class="state-title">Analysis failed</p>
+        <p id="error-body" class="state-body"></p>
+      </section>
+
+      <!-- ── Report ── -->
+      <div id="state-report" hidden>
+
+        <!-- Hero ── service name, document type, risk score -->
+        <section class="hero card">
+          <div class="hero-meta">
+            <h1 id="service-name" class="service-name"></h1>
+            <p  id="document-type" class="document-type"></p>
+            <p  id="source-url" class="source-url"></p>
+          </div>
+          <div class="hero-score">
+            <span id="score-number" class="score-number"></span>
+            <span id="score-verdict" class="score-verdict"></span>
+          </div>
+        </section>
+
+        <!-- What this means for you -->
+        <section class="card">
+          <h2 class="card-title">What this means for you</h2>
+          <ol id="summary-list" class="summary-list"></ol>
+        </section>
+
+        <!-- Category score bars -->
+        <section class="card">
+          <h2 class="card-title">Score breakdown</h2>
+          <p class="card-subtitle">
+            Each category is scored 0 – 20. Higher means more risk in that area.
+          </p>
+          <div id="categories-wrap" class="categories"></div>
+        </section>
+
+        <!-- Detailed findings -->
+        <section class="card" id="findings-section">
+          <h2 class="card-title">Detailed findings</h2>
+          <div id="findings-wrap" class="findings"></div>
+        </section>
+
+      </div><!-- /#state-report -->
+
+    </main><!-- /.report-wrap -->
+
+    <footer class="site-footer">
+      <p class="footer-disclaimer">
+        This is not legal advice. TermsRead provides an automated summary for
+        informational purposes only. Consult a qualified lawyer for legal guidance.
+      </p>
+      <p id="footer-date" class="footer-date"></p>
+    </footer>
+
+  </div><!-- /.page-shell -->
+
+  <script src="report.js"></script>
+</body>
+</html>

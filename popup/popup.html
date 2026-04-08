@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TermsRead</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+
+  <header>
+    <span class="logo">TermsRead</span>
+    <span id="header-domain" class="header-domain"></span>
+  </header>
+
+  <main>
+
+    <!-- ── Spinner: initial storage check OR analysis in progress ── -->
+    <section id="state-spinner" class="state" hidden>
+      <div class="spinner-wrap">
+        <div class="spinner"></div>
+        <p class="spinner-label">Reading the fine print…</p>
+      </div>
+    </section>
+
+    <!-- ── No terms detected on this page ── -->
+    <section id="state-none" class="state" hidden>
+      <div class="empty-wrap">
+        <div class="empty-icon" aria-hidden="true">📄</div>
+        <p class="empty-title">Nothing to analyse</p>
+        <p class="empty-body">No terms, privacy policy, or agreement text was detected on this page.</p>
+      </div>
+    </section>
+
+    <!-- ── Results ── -->
+    <section id="state-results" class="state" hidden>
+
+      <div class="score-wrap">
+        <!-- Circular SVG ring — JS writes stroke-dashoffset and color class -->
+        <svg class="score-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="ring-track" cx="50" cy="50" r="38" />
+          <circle id="ring-fill"  class="ring-fill"  cx="50" cy="50" r="38" />
+        </svg>
+        <div class="score-center">
+          <span id="score-number" class="score-number">—</span>
+          <span class="score-denom">/100</span>
+        </div>
+      </div>
+
+      <p id="verdict-label" class="verdict"></p>
+
+      <ul id="findings-list" class="findings"></ul>
+
+      <div class="actions">
+        <button id="btn-report" class="btn btn-primary">See full report</button>
+        <button id="btn-advice" class="btn btn-secondary">What can I do?</button>
+      </div>
+
+    </section>
+
+    <!-- ── API / storage error ── -->
+    <section id="state-error" class="state" hidden>
+      <div class="error-wrap">
+        <p class="error-title">Analysis failed</p>
+        <p id="error-body" class="error-body"></p>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>
