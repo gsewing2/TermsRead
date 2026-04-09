@@ -72,8 +72,8 @@ async function handleTermsDetected(message, sender) {
   await setBadge(tabId, "…", "#888888");
 
   try {
-    const pageText = message.text.slice(0, 5000);
-    console.log(`[TermsRead] Sending page text to backend (${pageText.length} chars)…`);
+    const pageText = message.text.slice(0, MAX_TEXT_CHARS);
+    console.log(`[TermsRead] Sending ${pageText.length}/${message.text.length} chars to backend…`);
     const data   = await callAnalyzeEndpoint(pageText);
     const record = buildStorageRecord(domain, tabUrl, [{ url: tabUrl, status: "ok", data }]);
 
@@ -96,6 +96,7 @@ async function handleTermsDetected(message, sender) {
 
 const POLL_INTERVAL_MS  = 4_000;
 const POLL_MAX_ATTEMPTS = 30; // 30 × 4 s = 2 minutes
+const MAX_TEXT_CHARS    = 4_000; // hard cap on characters sent to the backend
 
 // Submits page text to the backend, then polls until the job is complete.
 // Returns the final AnalysisResult object, or throws on error/timeout.
