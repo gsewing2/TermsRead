@@ -249,7 +249,7 @@
     if (message.type === "EXTRACT_TEXT") {
       const detection = runDetection();
       sendResponse({
-        detected: detection.detected,
+        detected: detection.detected || isLegalPage(),
         legalUrls: detection.legalUrls,
         text: document.body.innerText, // full text for AI analysis
       });
@@ -257,10 +257,10 @@
   });
 
   // Auto-run on page load and notify the background if anything is found.
-  // Require isLegalPage() as a first-pass gate to avoid false positives on
-  // news sites and general pages that merely link to legal documents.
+  // isLegalPage() alone is sufficient to trigger — URL path match overrides
+  // all other signals so pages like /terms-of-use always fire.
   const detection = runDetection();
-  if (detection.detected && isLegalPage()) {
+  if (isLegalPage() || detection.detected) {
     chrome.runtime.sendMessage({
       type: "TERMS_PAGE_DETECTED",
       url: location.href,
