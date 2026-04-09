@@ -93,12 +93,16 @@ async function handleTermsDetected(message, sender) {
 
 // ─── API calls ────────────────────────────────────────────────────────────────
 
-// Sends extracted page text to the backend and returns the parsed JSON response.
-// Throws a descriptive Error on any network or HTTP failure.
+const POLL_INTERVAL_MS  = 4_000;
+const POLL_MAX_ATTEMPTS = 30; // 30 × 4 s = 2 minutes
+
+// Submits page text to the backend, then polls until the job is complete.
+// Returns the final AnalysisResult object, or throws on error/timeout.
 async function callAnalyzeEndpoint(text) {
-  let response;
+  // Step 1 — submit job.
+  let submitResponse;
   try {
-    response = await fetch(`${API_BASE}/analyze`, {
+    submitResponse = await fetch(`${API_BASE}/analyze`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
@@ -107,20 +111,54 @@ async function callAnalyzeEndpoint(text) {
     throw new Error(`Network error — is the backend running? (${networkErr.message})`);
   }
 
-  if (!response.ok) {
-    const body = await response.text().catch(() => "");
-    throw new Error(`HTTP ${response.status}: ${body.slice(0, 200) || response.statusText}`);
+  if (!submitResponse.ok) {
+    const body = await submitResponse.text().catch(() => "");
+    throw new Error(`HTTP ${submitResponse.status}: ${body.slice(0, 200) || submitResponse.statusText}`);
   }
 
-  const json = await response.json().catch(() => {
+  const { job_id } = await submitResponse.json().catch(() => {
     throw new Error("Backend returned non-JSON response.");
   });
 
-  if (typeof json.score !== "number") {
-    throw new Error("Backend response missing required field: score");
+  if (!job_id) {
+    throw new Error("Backend did not return a job_id.");
   }
 
-  return json;
+  console.log(`[TermsRead] Job created: ${job_id} — polling for result…`);
+
+  // Step 2 — poll GET /result/{job_id} until complete or timed out.
+  for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+
+    let pollResponse;
+    try {
+      pollResponse = await fetch(`${API_BASE}/result/${job_id}`);
+    } catch (networkErr) {
+      throw new Error(`Network error while polling: (${networkErr.message})`);
+    }
+
+    if (!pollResponse.ok) {
+      throw new Error(`Poll failed with HTTP ${pollResponse.status}`);
+    }
+
+    const job = await pollResponse.json();
+
+    if (job.status === "complete") {
+      if (typeof job.result?.score !== "number") {
+        throw new Error("Backend result missing required field: score");
+      }
+      return job.result;
+    }
+
+    if (job.status === "error") {
+      throw new Error(job.error || "Analysis failed on the server.");
+    }
+
+    // status === "processing" — keep polling.
+    console.log(`[TermsRead] Still processing… (attempt ${attempt + 1}/${POLL_MAX_ATTEMPTS})`);
+  }
+
+  throw new Error("Analysis timed out after 2 minutes.");
 }
 
 // ─── Storage ──────────────────────────────────────────────────────────────────
