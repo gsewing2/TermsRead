@@ -259,19 +259,24 @@
   // Auto-run on page load and notify the background if anything is found.
   // isLegalPage() alone is sufficient to trigger — URL path match overrides
   // all other signals so pages like /terms-of-use always fire.
+  // Delay by 2 seconds on legal pages so SPAs (e.g. SoundCloud, Spotify) have
+  // time to render their content before innerText is read.
   const detection = runDetection();
   if (isLegalPage() || detection.detected) {
-    chrome.runtime.sendMessage({
-      type: "TERMS_PAGE_DETECTED",
-      url: location.href,
-      legalUrls: detection.legalUrls,
-      text: document.body.innerText,
-      signals: {
-        legalLinkCount:      detection.legalLinks.length,
-        consentElementCount: detection.consentElements.length,
-        plainTextUrlCount:   detection.plainTextUrls.length,
-        footerLinkCount:     detection.footerLinks.length,
-      },
-    });
+    const sendDetection = () => {
+      chrome.runtime.sendMessage({
+        type: "TERMS_PAGE_DETECTED",
+        url: location.href,
+        legalUrls: detection.legalUrls,
+        text: document.body.innerText,
+        signals: {
+          legalLinkCount:      detection.legalLinks.length,
+          consentElementCount: detection.consentElements.length,
+          plainTextUrlCount:   detection.plainTextUrls.length,
+          footerLinkCount:     detection.footerLinks.length,
+        },
+      });
+    };
+    setTimeout(sendDetection, 2000);
   }
 })();
