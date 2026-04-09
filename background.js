@@ -72,8 +72,9 @@ async function handleTermsDetected(message, sender) {
   await setBadge(tabId, "…", "#888888");
 
   try {
-    console.log(`[TermsRead] Sending page text to backend (${message.text.length} chars)…`);
-    const data   = await callAnalyzeEndpoint(message.text);
+    const pageText = message.text.slice(0, 5000);
+    console.log(`[TermsRead] Sending page text to backend (${pageText.length} chars)…`);
+    const data   = await callAnalyzeEndpoint(pageText);
     const record = buildStorageRecord(domain, tabUrl, [{ url: tabUrl, status: "ok", data }]);
 
     await storeResult(domain, record);
