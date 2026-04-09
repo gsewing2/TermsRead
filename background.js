@@ -72,8 +72,8 @@ async function handleTermsDetected(message, sender) {
   await setBadge(tabId, "…", "#888888");
 
   try {
-    const pageText = message.text.slice(0, MAX_TEXT_CHARS);
-    console.log(`[TermsRead] Sending ${pageText.length}/${message.text.length} chars to backend…`);
+    const pageText = prioritizeText(message.text, MAX_TEXT_CHARS);
+    console.log(`[TermsRead] Sending ${pageText.length}/${message.text.length} chars to backend (prioritized)…`);
     const data   = await callAnalyzeEndpoint(pageText);
     const record = buildStorageRecord(domain, tabUrl, [{ url: tabUrl, status: "ok", data }]);
 
@@ -96,7 +96,42 @@ async function handleTermsDetected(message, sender) {
 
 const POLL_INTERVAL_MS  = 4_000;
 const POLL_MAX_ATTEMPTS = 30; // 30 × 4 s = 2 minutes
-const MAX_TEXT_CHARS    = 4_000; // hard cap on characters sent to the backend
+const MAX_TEXT_CHARS    = 15_000; // hard cap on characters sent to the backend
+
+// Legal keywords used to prioritise paragraphs before truncation.
+const PRIORITY_TERMS = [
+  "arbitration", "data", "share", "sell", "third party", "terminate",
+  "liability", "waive", "consent", "collect",
+];
+
+// Splits text into paragraphs, floats those containing legal keywords to the
+// top (preserving relative order within each group), then joins up to `limit`
+// characters. This ensures the most legally relevant content is sent to Claude
+// even when the full page exceeds the character cap.
+function prioritizeText(text, limit) {
+  const paragraphs = text.split("\n").map((p) => p.trim()).filter((p) => p.length > 0);
+
+  const priority = [];
+  const rest     = [];
+
+  for (const p of paragraphs) {
+    const lower = p.toLowerCase();
+    if (PRIORITY_TERMS.some((term) => lower.includes(term))) {
+      priority.push(p);
+    } else {
+      rest.push(p);
+    }
+  }
+
+  let result = "";
+  for (const p of [...priority, ...rest]) {
+    const chunk = (result ? "\n" : "") + p;
+    if (result.length + chunk.length > limit) break;
+    result += chunk;
+  }
+
+  return result;
+}
 
 // Submits page text to the backend, then polls until the job is complete.
 // Returns the final AnalysisResult object, or throws on error/timeout.
