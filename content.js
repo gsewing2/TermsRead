@@ -155,6 +155,19 @@
     return results;
   }
 
+  // ─── Page-level gate ─────────────────────────────────────────────────────
+
+  // Returns true only when the current page is itself a legal document,
+  // not just a page that happens to link to one.
+  const LEGAL_URL_SEGMENTS = /\/(terms|privacy|legal|tos|eula|conditions|cookies)/i;
+  const LEGAL_TITLE_PHRASES = [/terms of service/i, /privacy policy/i];
+
+  function isLegalPage() {
+    if (LEGAL_URL_SEGMENTS.test(location.pathname)) return true;
+    const title = document.title || "";
+    return LEGAL_TITLE_PHRASES.some((re) => re.test(title));
+  }
+
   // ─── Orchestration ────────────────────────────────────────────────────────
 
   function runDetection() {
@@ -244,8 +257,10 @@
   });
 
   // Auto-run on page load and notify the background if anything is found.
+  // Require isLegalPage() as a first-pass gate to avoid false positives on
+  // news sites and general pages that merely link to legal documents.
   const detection = runDetection();
-  if (detection.detected) {
+  if (detection.detected && isLegalPage()) {
     chrome.runtime.sendMessage({
       type: "TERMS_PAGE_DETECTED",
       url: location.href,
