@@ -3,7 +3,7 @@
 // popup and content script, manages extension lifecycle events, and owns
 // all API calls and storage writes.
 
-const API_BASE  = "https://api.termsread.com";
+const API_BASE  = "https://document-analyzer-production-dc6a.up.railway.app";
 
 // Domains currently being analysed. Prevents duplicate concurrent requests
 // when the content script fires TERMS_PAGE_DETECTED more than once per page.
