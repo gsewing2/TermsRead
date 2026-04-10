@@ -5,6 +5,15 @@
 
 const API_BASE  = "https://document-analyzer-production-dc6a.up.railway.app";
 
+// Domains that should never be analysed.
+const WHITELISTED_DOMAINS = ["termsread.com"];
+
+function isWhitelisted(hostname) {
+  return WHITELISTED_DOMAINS.some(
+    (d) => hostname === d || hostname.endsWith("." + d)
+  );
+}
+
 // Domains currently being analysed. Prevents duplicate concurrent requests
 // when the content script fires TERMS_PAGE_DETECTED more than once per page.
 const inFlight = new Set();
@@ -49,6 +58,11 @@ async function handleTermsDetected(message, sender) {
   const domain = domainFromUrl(tabUrl);
   if (!domain) {
     console.warn("[TermsRead] Could not derive domain from URL:", tabUrl);
+    return;
+  }
+
+  if (isWhitelisted(domain)) {
+    console.log(`[TermsRead] "${domain}" is whitelisted — skipping analysis.`);
     return;
   }
 

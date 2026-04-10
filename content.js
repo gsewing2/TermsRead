@@ -6,6 +6,14 @@
 (function () {
   "use strict";
 
+  // ─── Whitelist ────────────────────────────────────────────────────────────
+
+  const WHITELISTED_DOMAINS = ["termsread.com"];
+
+  if (WHITELISTED_DOMAINS.some((d) => location.hostname === d || location.hostname.endsWith("." + d))) {
+    return; // Do not analyse own site.
+  }
+
   // ─── Detection patterns ───────────────────────────────────────────────────
 
   // Link text that strongly suggests a legal document link.
