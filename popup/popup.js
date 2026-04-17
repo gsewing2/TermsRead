@@ -15,11 +15,11 @@ const stateNone     = document.getElementById("state-none");
 const stateResults  = document.getElementById("state-results");
 const stateError    = document.getElementById("state-error");
 
-const ringFill      = document.getElementById("ring-fill");
-const scoreNumber   = document.getElementById("score-number");
-const verdictLabel  = document.getElementById("verdict-label");
-const findingsList  = document.getElementById("findings-list");
-const errorBody     = document.getElementById("error-body");
+const ringFill       = document.getElementById("ring-fill");
+const scoreNumber    = document.getElementById("score-number");
+const verdictLabel   = document.getElementById("verdict-label");
+const categoriesList = document.getElementById("categories-list");
+const errorBody      = document.getElementById("error-body");
 
 const btnReport     = document.getElementById("btn-report");
 const btnAdvice     = document.getElementById("btn-advice");
@@ -69,15 +69,8 @@ function renderResults(record) {
   verdictLabel.textContent = score != null ? VERDICT_LABELS[tier] : "No score";
   verdictLabel.className = `verdict risk-${tier}`;
 
-  // ── Findings ──
-  findingsList.innerHTML = "";
-  const findings = collectFindings(record);
-
-  if (findings.length === 0) {
-    appendFinding("No specific findings recorded.", "low");
-  } else {
-    findings.forEach(({ text, severity }) => appendFinding(text, severity));
-  }
+  // ── Category breakdown ──
+  renderCategories(record);
 
   // ── Action buttons ──
   // "See full report" → open the internal report page with the domain as a query param.
@@ -100,37 +93,57 @@ function renderResults(record) {
   showState(stateResults);
 }
 
-// Walks all per-URL results and collects flags into a flat list with severity.
-// Handles two shapes from the backend:
-//   • string[]                   → each string is a "high"-severity finding
-//   • { text, severity }[]       → passed through directly
-function collectFindings(record) {
-  const out = [];
-  for (const result of record.results ?? []) {
-    if (result.status !== "ok") continue;
-    // Backend returns "findings"; "flags" kept as a fallback for older records.
-    const items = result.data?.findings ?? result.data?.flags ?? [];
-    for (const f of items) {
-      if (typeof f === "string") {
-        out.push({ text: f, severity: "high" });
-      } else if (f && typeof f === "object") {
-        out.push({
-          text:     f.title ?? f.text ?? f.description ?? String(f),
-          severity: f.severity ?? "high",
-        });
-      }
-    }
+// ─── Category rendering ───────────────────────────────────────────────────────
+
+const SEV_CONFIG = {
+  Low:    { cls: "sev-low",    label: "Low" },
+  Medium: { cls: "sev-medium", label: "Medium" },
+  High:   { cls: "sev-high",   label: "High" },
+  Absent: { cls: "sev-absent", label: "Not Found" },
+};
+
+function renderCategories(record) {
+  categoriesList.innerHTML = "";
+
+  const categories = record.results?.[0]?.data?.categories ?? [];
+  if (categories.length === 0) return;
+
+  // Sort descending by score so the worst categories appear first.
+  const sorted = [...categories].sort((a, b) => b.score - a.score);
+
+  for (const cat of sorted) {
+    categoriesList.appendChild(buildCategoryRow(cat));
   }
-  return out;
 }
 
-function appendFinding(text, severity) {
-  const tier = ["high", "mid", "low"].includes(severity) ? severity : "high";
-  const li   = document.createElement("li");
-  li.className = "finding";
-  li.innerHTML = `<span class="finding-dot risk-${tier}" aria-label="${VERDICT_LABELS[tier]}"></span>
-                  <span>${escapeHtml(text)}</span>`;
-  findingsList.appendChild(li);
+function buildCategoryRow(cat) {
+  const row    = document.createElement("div");
+  row.className = "category-row";
+
+  const sev        = SEV_CONFIG[cat.severity] ?? SEV_CONFIG.Absent;
+  const isAbsent   = cat.severity === "Absent";
+  const scoreHtml  = isAbsent
+    ? ""
+    : `<span class="category-score">${cat.score}<span class="category-score-denom">/10</span></span>`;
+
+  row.innerHTML = `
+    <div class="category-header">
+      <span class="category-chevron" aria-hidden="true">▸</span>
+      <span class="category-name">${escapeHtml(cat.name ?? "")}</span>
+      <div class="category-right">
+        <span class="category-badge ${sev.cls}">${sev.label}</span>
+        ${scoreHtml}
+      </div>
+    </div>
+    <div class="category-explanation" hidden>${escapeHtml(cat.explanation ?? "")}</div>
+  `;
+
+  row.querySelector(".category-header").addEventListener("click", () => {
+    const expanded     = row.classList.toggle("expanded");
+    row.querySelector(".category-explanation").hidden = !expanded;
+  });
+
+  return row;
 }
 
 
