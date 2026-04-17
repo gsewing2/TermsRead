@@ -36,10 +36,10 @@
     <section id="state-results" class="state" hidden>
 
       <div class="score-wrap">
-        <!-- Circular SVG ring — JS writes stroke-dashoffset and color class -->
-        <svg class="score-ring" viewBox="0 0 100 100" aria-hidden="true">
+        <!-- Donut chart — 10 arcs injected by JS, one per scoring category -->
+        <svg id="donut-chart" class="score-ring" viewBox="0 0 100 100" aria-hidden="true">
           <circle class="ring-track" cx="50" cy="50" r="38" />
-          <circle id="ring-fill"  class="ring-fill"  cx="50" cy="50" r="38" />
+          <!-- colored arc paths added by renderDonut() -->
         </svg>
         <div class="score-center">
           <span id="score-number" class="score-number">—</span>
@@ -67,6 +67,18 @@
     </section>
 
   </main>
+
+  <!-- ── Tips modal (sits above everything via position:fixed) ── -->
+  <div id="tips-modal" class="modal" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <span class="modal-title">What can I do?</span>
+        <button id="modal-close" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-subtitle">Based on the 3 highest-risk categories</p>
+      <div id="tips-body" class="tips-body"></div>
+    </div>
+  </div>
 
   <script src="popup.js"></script>
 </body>

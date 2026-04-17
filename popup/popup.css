@@ -1,4 +1,4 @@
-/* popup.css — TermsRead popup  (300 px wide, white, system font) */
+/* popup.css — TermsRead popup  (300 px wide, system font) */
 
 /* ── Reset ──────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -8,7 +8,7 @@
   --c-high:     #E53935;   /* red   — score > 66        */
   --c-mid:      #F59E0B;   /* amber — score 34 – 66     */
   --c-low:      #22C55E;   /* green — score ≤ 33        */
-  --c-track:    #EEEEEE;   /* ring background           */
+  --c-track:    #EEEEEE;   /* donut ring background     */
   --c-purple:   #3A0CA3;   /* brand                     */
   --c-text:     #111111;
   --c-muted:    #666666;
@@ -106,7 +106,7 @@ header {
 
 /* ── Results state ───────────────────────────────────────────────────────── */
 
-/* Circular score ring */
+/* Donut chart */
 .score-wrap {
   position: relative;
   width: 96px;
@@ -117,32 +117,22 @@ header {
 .score-ring {
   width: 100%;
   height: 100%;
-  transform: rotate(-90deg);  /* start arc at 12 o'clock */
+  transform: rotate(-90deg); /* start arcs at 12 o'clock */
 }
 
+/* Gray track sits behind the colored arcs */
 .ring-track {
   fill: none;
   stroke: var(--c-track);
   stroke-width: 7;
 }
 
-.ring-fill {
-  fill: none;
-  stroke-width: 7;
-  stroke-linecap: round;
-  /* circumference of r=38: 2π×38 ≈ 238.76 */
-  stroke-dasharray: 238.76;
-  stroke-dashoffset: 238.76;   /* JS overrides this */
-  stroke: var(--c-muted);      /* JS overrides this */
-  transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
+/* Individual colored arc paths are injected by JS with class .donut-arc */
+.donut-arc {
+  transition: opacity 0.2s;
 }
 
-/* Color variants applied by JS */
-.ring-fill.risk-high { stroke: var(--c-high); }
-.ring-fill.risk-mid  { stroke: var(--c-mid);  }
-.ring-fill.risk-low  { stroke: var(--c-low);  }
-
-/* Number centred inside the ring */
+/* Score number centred inside the donut */
 .score-center {
   position: absolute;
   inset: 0;
@@ -177,14 +167,12 @@ header {
 .verdict.risk-mid  { color: var(--c-mid);  }
 .verdict.risk-low  { color: var(--c-low);  }
 
-/* Category breakdown list */
+/* ── Category breakdown list ─────────────────────────────────────────────── */
 .categories {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   margin-bottom: 16px;
-  max-height: 280px;
-  overflow-y: auto;
 }
 
 .category-row {
@@ -197,7 +185,7 @@ header {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 10px;
+  padding: 12px 10px;
   cursor: pointer;
   user-select: none;
 }
@@ -235,7 +223,7 @@ header {
 .category-badge {
   font-size: 10px;
   font-weight: 600;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 10px;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -259,16 +247,18 @@ header {
   color: var(--c-muted);
 }
 
+/* Explanation panel — expands below the header row */
 .category-explanation {
-  padding: 0 10px 8px 26px;
-  font-size: 11px;
+  padding: 10px 12px 14px 26px;
+  font-size: 12px;
   color: var(--c-muted);
-  line-height: 1.5;
+  line-height: 1.6;
   border-top: 1px solid var(--c-border);
-  padding-top: 7px;
+  word-break: break-word;
+  white-space: normal;
 }
 
-/* Action buttons */
+/* ── Action buttons ──────────────────────────────────────────────────────── */
 .actions {
   display: flex;
   flex-direction: column;
@@ -318,4 +308,97 @@ header {
   font-size: 12px;
   color: var(--c-muted);
   line-height: 1.5;
+}
+
+/* ── Tips modal ──────────────────────────────────────────────────────────── */
+
+/* Full-popup darkened overlay; click outside the sheet to dismiss */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+}
+
+/* The [hidden] rule above uses !important so we don't need to fight it.
+   When hidden is removed, the flex display from .modal takes over. */
+
+/* Bottom sheet slides up from the footer */
+.modal-sheet {
+  width: 100%;
+  background: #fff;
+  border-radius: 12px 12px 0 0;
+  padding: 16px 16px 20px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.modal-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--c-muted);
+  padding: 0 2px;
+}
+
+.modal-close:hover { color: var(--c-text); }
+
+.modal-subtitle {
+  font-size: 11px;
+  color: var(--c-muted);
+  margin-bottom: 14px;
+}
+
+/* Individual tip cards */
+.tip-item {
+  padding: 12px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+}
+
+.tip-item:last-child { margin-bottom: 0; }
+
+.tip-category-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tip-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--c-purple);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tip-text {
+  font-size: 12px;
+  color: var(--c-text);
+  line-height: 1.6;
+  word-break: break-word;
 }
