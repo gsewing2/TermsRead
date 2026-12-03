@@ -6,11 +6,12 @@ const POLL_INTERVAL_MS  = 1500;
 const POLL_MAX_ATTEMPTS = 80; // ~120 s — enough for large docs + Claude processing time
 
 // Stroke colors for each severity level on the donut chart.
+// CSS variables so the arcs follow the light/dark tokens in popup.css.
 const SEV_COLORS = {
-  Low:    "#22C55E",
-  Medium: "#F59E0B",
-  High:   "#E53935",
-  Absent: "#D1D5DB",
+  Low:    "var(--c-low)",
+  Medium: "var(--c-mid)",
+  High:   "var(--c-high)",
+  Absent: "var(--c-absent)",
 };
 
 // ─── Element refs ─────────────────────────────────────────────────────────────
@@ -87,7 +88,7 @@ function renderDonut(categories) {
       `A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(3)} ${y2.toFixed(3)}`
     );
     path.setAttribute("fill",             "none");
-    path.setAttribute("stroke",           SEV_COLORS[cat.severity] ?? SEV_COLORS.Absent);
+    path.style.stroke = SEV_COLORS[cat.severity] ?? SEV_COLORS.Absent;
     path.setAttribute("stroke-width",     "7");
     path.setAttribute("stroke-linecap",   "round");
     donutChart.appendChild(path);

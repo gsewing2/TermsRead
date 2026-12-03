@@ -3,10 +3,10 @@
 // ─── Severity config ──────────────────────────────────────────────────────────
 
 const SEV_CONFIG = {
-  Low:    { cls: "sev-low",    label: "Low",       barColor: "#16A34A" },
-  Medium: { cls: "sev-medium", label: "Medium",    barColor: "#D97706" },
-  High:   { cls: "sev-high",   label: "High",      barColor: "#DC2626" },
-  Absent: { cls: "sev-absent", label: "Not Found", barColor: "#D1D5DB" },
+  Low:    { cls: "sev-low",    label: "Low",       barColor: "var(--c-low)" },
+  Medium: { cls: "sev-medium", label: "Medium",    barColor: "var(--c-mid)" },
+  High:   { cls: "sev-high",   label: "High",      barColor: "var(--c-high)" },
+  Absent: { cls: "sev-absent", label: "Not Found", barColor: "var(--c-absent)" },
 };
 
 // ─── Risk helpers ─────────────────────────────────────────────────────────────
@@ -131,7 +131,7 @@ function renderCategories(categories) {
   if (!categories.length) {
     wrap.insertAdjacentHTML(
       "beforeend",
-      `<p style="font-size:13px;color:#9CA3AF;">No category data available.</p>`
+      `<p style="font-size:13px;color:var(--muted);">No category data available.</p>`
     );
     return;
   }
