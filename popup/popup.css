@@ -1,61 +1,106 @@
-/* popup.css — TermsRead popup  (300 px wide, system font) */
+/* popup.css — TermsRead popup (300 px wide) */
 
-/* ── Reset ──────────────────────────────────────────────────────────────── */
+/* ── Reset ───────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* ── Root ───────────────────────────────────────────────────────────────── */
+/* ── Tokens — light mode (default) ──────────────────────────────────────── */
 :root {
-  --c-high:     #E53935;   /* red   — score > 66        */
-  --c-mid:      #F59E0B;   /* amber — score 34 – 66     */
-  --c-low:      #22C55E;   /* green — score ≤ 33        */
-  --c-track:    #EEEEEE;   /* donut ring background     */
-  --c-purple:   #3A0CA3;   /* brand                     */
-  --c-text:     #111111;
-  --c-muted:    #666666;
-  --c-border:   #E8E8E8;
-  --radius:     8px;
+  --bg:          #ffffff;
+  --surface:     #f7f6f2;
+  --border:      #e8e8e8;
+  --text:        #111111;
+  --muted:       #666666;
+  --hover:       #f2f2f0;
+  --track:       #eeeeee;
+  --brand:       #0b0b0d;
+  --accent:      #f0da3c;
+  --btn-bg:      #f0da3c;
+  --btn-text:    #0b0b0d;
+  --btn-sec-bg:  transparent;
+  --btn-sec-border: #e8e8e8;
+  --btn-sec-text: #111111;
+  --spinner:     #0b0b0d;
+  --modal-bg:    #ffffff;
+  --c-high:      #DC2626;
+  --c-mid:       #D97706;
+  --c-low:       #16A34A;
+  --sev-high-bg: #FEE2E2;  --sev-high-text: #991B1B;
+  --sev-mid-bg:  #FEF9C3;  --sev-mid-text:  #854D0E;
+  --sev-low-bg:  #DCFCE7;  --sev-low-text:  #166534;
+  --sev-abs-bg:  #F3F4F6;  --sev-abs-text:  #6B7280;
+  --radius:      8px;
 }
 
+/* ── Dark mode overrides ─────────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:          #0b0b0d;
+    --surface:     #141417;
+    --border:      rgba(255,255,255,0.08);
+    --text:        #e2e2dc;
+    --muted:       #64646e;
+    --hover:       rgba(255,255,255,0.05);
+    --track:       rgba(255,255,255,0.1);
+    --brand:       #f0da3c;
+    --accent:      #f0da3c;
+    --btn-bg:      #f0da3c;
+    --btn-text:    #0b0b0d;
+    --btn-sec-bg:  transparent;
+    --btn-sec-border: rgba(255,255,255,0.1);
+    --btn-sec-text: #e2e2dc;
+    --spinner:     #f0da3c;
+    --modal-bg:    #141417;
+    --c-high:      #c94040;
+    --c-mid:       #c97d30;
+    --c-low:       #3a9068;
+    --sev-high-bg: rgba(201,64,64,0.15);   --sev-high-text: #e07070;
+    --sev-mid-bg:  rgba(201,125,48,0.15);  --sev-mid-text:  #d4924c;
+    --sev-low-bg:  rgba(58,144,104,0.15);  --sev-low-text:  #5cb88a;
+    --sev-abs-bg:  rgba(255,255,255,0.06); --sev-abs-text:  #64646e;
+  }
+}
+
+/* ── Base ────────────────────────────────────────────────────────────────── */
 body {
   width: 300px;
-  background: #ffffff;
+  background: var(--bg);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   font-size: 13px;
-  color: var(--c-text);
+  color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── Header ─────────────────────────────────────────────────────────────── */
+/* ── Header ──────────────────────────────────────────────────────────────── */
 header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--c-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .logo {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--c-purple);
+  color: var(--brand);
   text-transform: uppercase;
 }
 
 .header-domain {
   font-size: 11px;
-  color: var(--c-muted);
+  color: var(--muted);
   max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* ── States (sections) ───────────────────────────────────────────────────── */
+/* ── States ──────────────────────────────────────────────────────────────── */
 .state { padding: 20px 16px; }
 [hidden] { display: none !important; }
 
-/* ── Spinner state ───────────────────────────────────────────────────────── */
+/* ── Spinner ─────────────────────────────────────────────────────────────── */
 .spinner-wrap {
   display: flex;
   flex-direction: column;
@@ -67,18 +112,15 @@ header {
 .spinner {
   width: 28px;
   height: 28px;
-  border: 2.5px solid var(--c-border);
-  border-top-color: var(--c-purple);
+  border: 2.5px solid var(--border);
+  border-top-color: var(--spinner);
   border-radius: 50%;
   animation: spin 0.75s linear infinite;
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.spinner-label {
-  font-size: 13px;
-  color: var(--c-muted);
-}
+.spinner-label { font-size: 13px; color: var(--muted); }
 
 /* ── None state ──────────────────────────────────────────────────────────── */
 .empty-wrap {
@@ -90,23 +132,11 @@ header {
   padding: 12px 8px;
 }
 
-.empty-icon { font-size: 28px; margin-bottom: 4px; }
+.empty-icon  { font-size: 28px; margin-bottom: 4px; }
+.empty-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.empty-body  { font-size: 12px; color: var(--muted); line-height: 1.5; }
 
-.empty-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--c-text);
-}
-
-.empty-body {
-  font-size: 12px;
-  color: var(--c-muted);
-  line-height: 1.5;
-}
-
-/* ── Results state ───────────────────────────────────────────────────────── */
-
-/* Donut chart */
+/* ── Results ─────────────────────────────────────────────────────────────── */
 .score-wrap {
   position: relative;
   width: 96px;
@@ -117,22 +147,17 @@ header {
 .score-ring {
   width: 100%;
   height: 100%;
-  transform: rotate(-90deg); /* start arcs at 12 o'clock */
+  transform: rotate(-90deg);
 }
 
-/* Gray track sits behind the colored arcs */
 .ring-track {
   fill: none;
-  stroke: var(--c-track);
+  stroke: var(--track);
   stroke-width: 7;
 }
 
-/* Individual colored arc paths are injected by JS with class .donut-arc */
-.donut-arc {
-  transition: opacity 0.2s;
-}
+.donut-arc { transition: opacity 0.2s; }
 
-/* Score number centred inside the donut */
 .score-center {
   position: absolute;
   inset: 0;
@@ -143,19 +168,9 @@ header {
   line-height: 1;
 }
 
-.score-number {
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--c-text);
-}
+.score-number { font-size: 26px; font-weight: 700; color: var(--text); }
+.score-denom  { font-size: 10px; color: var(--muted); margin-top: 1px; }
 
-.score-denom {
-  font-size: 10px;
-  color: var(--c-muted);
-  margin-top: 1px;
-}
-
-/* Verdict label */
 .verdict {
   text-align: center;
   font-size: 13px;
@@ -167,7 +182,7 @@ header {
 .verdict.risk-mid  { color: var(--c-mid);  }
 .verdict.risk-low  { color: var(--c-low);  }
 
-/* ── Category breakdown list ─────────────────────────────────────────────── */
+/* ── Category list ───────────────────────────────────────────────────────── */
 .categories {
   display: flex;
   flex-direction: column;
@@ -176,7 +191,7 @@ header {
 }
 
 .category-row {
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -190,12 +205,12 @@ header {
   user-select: none;
 }
 
-.category-header:hover { background: #f5f5f5; }
+.category-header:hover { background: var(--hover); }
 
 .category-chevron {
   flex-shrink: 0;
   font-size: 9px;
-  color: var(--c-muted);
+  color: var(--muted);
   width: 10px;
   text-align: center;
   transition: transform 0.15s ease;
@@ -207,7 +222,7 @@ header {
   flex: 1;
   font-size: 12px;
   font-weight: 500;
-  color: var(--c-text);
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -229,36 +244,32 @@ header {
   white-space: nowrap;
 }
 
-.sev-low    { background: #DCFCE7; color: #166534; }
-.sev-medium { background: #FEF9C3; color: #854D0E; }
-.sev-high   { background: #FEE2E2; color: #991B1B; }
-.sev-absent { background: #F3F4F6; color: #6B7280; }
+.sev-low    { background: var(--sev-low-bg);  color: var(--sev-low-text);  }
+.sev-medium { background: var(--sev-mid-bg);  color: var(--sev-mid-text);  }
+.sev-high   { background: var(--sev-high-bg); color: var(--sev-high-text); }
+.sev-absent { background: var(--sev-abs-bg);  color: var(--sev-abs-text);  }
 
 .category-score {
   font-size: 11px;
   font-weight: 700;
-  color: var(--c-text);
+  color: var(--text);
   min-width: 22px;
   text-align: right;
 }
 
-.category-score-denom {
-  font-weight: 400;
-  color: var(--c-muted);
-}
+.category-score-denom { font-weight: 400; color: var(--muted); }
 
-/* Explanation panel — expands below the header row */
 .category-explanation {
   padding: 10px 12px 14px 26px;
   font-size: 12px;
-  color: var(--c-muted);
+  color: var(--muted);
   line-height: 1.6;
-  border-top: 1px solid var(--c-border);
+  border-top: 1px solid var(--border);
   word-break: break-word;
   white-space: normal;
 }
 
-/* ── Action buttons ──────────────────────────────────────────────────────── */
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
 .actions {
   display: flex;
   flex-direction: column;
@@ -280,59 +291,39 @@ header {
 .btn:hover { opacity: 0.85; }
 
 .btn-primary {
-  background: var(--c-purple);
-  color: #fff;
+  background: var(--btn-bg);
+  color: var(--btn-text);
 }
 
 .btn-secondary {
-  background: transparent;
-  border: 1px solid var(--c-border);
-  color: var(--c-text);
+  background: var(--btn-sec-bg);
+  border: 1px solid var(--btn-sec-border);
+  color: var(--btn-sec-text);
 }
 
-/* ── Error state ─────────────────────────────────────────────────────────── */
-.error-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px 0;
-}
-
-.error-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-high);
-}
-
-.error-body {
-  font-size: 12px;
-  color: var(--c-muted);
-  line-height: 1.5;
-}
+/* ── Error ───────────────────────────────────────────────────────────────── */
+.error-wrap { display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
+.error-title { font-size: 13px; font-weight: 600; color: var(--c-high); }
+.error-body  { font-size: 12px; color: var(--muted); line-height: 1.5; }
 
 /* ── Tips modal ──────────────────────────────────────────────────────────── */
-
-/* Full-popup darkened overlay; click outside the sheet to dismiss */
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0,0,0,0.5);
   z-index: 100;
   display: flex;
   align-items: flex-end;
 }
 
-/* The [hidden] rule above uses !important so we don't need to fight it.
-   When hidden is removed, the flex display from .modal takes over. */
-
-/* Bottom sheet slides up from the footer */
 .modal-sheet {
   width: 100%;
-  background: #fff;
+  background: var(--modal-bg);
   border-radius: 12px 12px 0 0;
   padding: 16px 16px 20px;
   max-height: 85vh;
   overflow-y: auto;
+  border-top: 1px solid var(--border);
 }
 
 .modal-header {
@@ -342,11 +333,7 @@ header {
   margin-bottom: 4px;
 }
 
-.modal-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--c-text);
-}
+.modal-title { font-size: 14px; font-weight: 700; color: var(--text); }
 
 .modal-close {
   background: none;
@@ -354,24 +341,20 @@ header {
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
-  color: var(--c-muted);
+  color: var(--muted);
   padding: 0 2px;
 }
 
-.modal-close:hover { color: var(--c-text); }
+.modal-close:hover { color: var(--text); }
 
-.modal-subtitle {
-  font-size: 11px;
-  color: var(--c-muted);
-  margin-bottom: 14px;
-}
+.modal-subtitle { font-size: 11px; color: var(--muted); margin-bottom: 14px; }
 
-/* Individual tip cards */
 .tip-item {
   padding: 12px;
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   margin-bottom: 8px;
+  background: var(--surface);
 }
 
 .tip-item:last-child { margin-bottom: 0; }
@@ -387,7 +370,7 @@ header {
 .tip-name {
   font-size: 11px;
   font-weight: 700;
-  color: var(--c-purple);
+  color: var(--accent);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   flex: 1;
@@ -396,9 +379,4 @@ header {
   white-space: nowrap;
 }
 
-.tip-text {
-  font-size: 12px;
-  color: var(--c-text);
-  line-height: 1.6;
-  word-break: break-word;
-}
+.tip-text { font-size: 12px; color: var(--text); line-height: 1.6; word-break: break-word; }
