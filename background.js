@@ -3,7 +3,7 @@
 // popup and content script, manages extension lifecycle events, and owns
 // all API calls and storage writes.
 
-const API_BASE  = "https://document-analyzer-production-dc6a.up.railway.app";
+const API_BASE  = "https://api.termsread.com";
 
 // Domains that should never be analysed.
 const WHITELISTED_DOMAINS = ["termsread.com"];
